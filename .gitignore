@@ -1,0 +1,15 @@
+.env
+.local/
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.key
+*.p12
+*.pem
+*.crt
+test-results/
+
+submission/

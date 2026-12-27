@@ -1,0 +1,33 @@
+/* Shared by both sites. In a layer, so the staff app's Tailwind classes can override it. */
+@layer base {
+  :root {
+    --paper: #faf7f1;
+    --card: #fffdf9;
+    --ink: #1d1c1a;
+    --quiet: #5d594f;
+    --line: #d9d3c7;
+    --green: #1c5a3f;
+    --red: #a32a22;
+    --amber: #8a5300;
+    --display: 'Bricolage Grotesque Variable', 'Segoe UI', sans-serif;
+    --text: 'Source Sans 3 Variable', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--text); }
+  h1, h2, h3 { font-family: var(--display); font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; margin: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  input, select, textarea { background: #fff; border: 1px solid #8b8578; border-radius: 4px; padding: 0.4rem 0.6rem; width: 100%; }
+  input[type='checkbox'] { width: 1.15rem; height: 1.15rem; accent-color: var(--green); padding: 0; flex: none; }
+  label { display: block; font-weight: 600; }
+  label > input, label > select, label > textarea { display: block; margin-top: 0.2rem; font-weight: 400; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .note { color: var(--quiet); }
+  .blocked { margin: 0.5rem 0; padding: 0.5rem 0.8rem; border-left: 4px solid var(--red); background: #fff; color: var(--red); font-weight: 600; }
+  .done { margin: 0.5rem 0; padding: 0.5rem 0.8rem; border-left: 4px solid var(--green); background: #fff; }
+  .page { max-width: 34rem; margin: 0 auto; padding: 3rem 1.25rem; }
+  .page h1 { font-size: 2rem; margin: 0 0 0.75rem; }
+  .call { display: flex; flex-direction: column; min-height: 0; }
+  .call > p { margin: 0; padding: 0.4rem 0.9rem; border-bottom: 1px solid var(--line); }
+  .call > .lk-room-container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .call .lk-grid-layout { flex: 1; min-height: 0; }
+}

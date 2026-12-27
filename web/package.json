@@ -1,0 +1,32 @@
+{
+  "name": "educrm-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build --mode public && vite build --mode office"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "6.0.1",
+    "@fontsource-variable/source-sans-3": "6.0.1",
+    "@livekit/components-react": "2.9.26",
+    "@livekit/components-styles": "1.2.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/react-query": "5.108.11",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "livekit-client": "2.26.3",
+    "lucide-react": "1.96.0",
+    "radix-ui": "1.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

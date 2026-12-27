@@ -1,0 +1,7 @@
+# Visitors can never claim to be an office device.
+proxy_set_header Host $host;
+proxy_set_header X-Edge-Secret "";
+proxy_set_header X-Edge-Ip "";
+proxy_set_header X-Edge-Verify "";
+proxy_set_header X-Edge-Cert "";
+proxy_set_header X-Edge-Path "";

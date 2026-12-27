@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import '../base.css'; /* After Tailwind, whose reset would otherwise undo the headings and fields. */
+
+@theme inline {
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--card);
+  --color-muted-foreground: var(--quiet);
+  --color-primary: var(--green);
+  --color-primary-foreground: #fff;
+  --color-destructive: var(--red);
+  --color-risk: var(--amber);
+  --color-accent: #edf3ee;
+  --color-accent-foreground: var(--ink);
+  --color-secondary: #efeadf;
+  --color-secondary-foreground: var(--ink);
+  --color-border: var(--line);
+  --color-input: #8b8578;
+  --color-ring: var(--ink);
+  --font-display: var(--display);
+  --font-sans: var(--text);
+  --animate-arrive: arrive 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes arrive {
+    from { opacity: 0; transform: translateY(-1.5rem); background: #cfe3d6; }
+  }
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  body { font-size: 15px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.15rem; }
+  h3 { font-size: 1rem; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); }
+  th { text-align: left; font-weight: 600; color: var(--quiet); }
+  th, td { padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

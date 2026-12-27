@@ -1,0 +1,121 @@
+# Filled in by educrm.local. @@NAME@@ values are replaced at start.
+worker_processes 1;
+error_log logs/error.log warn;
+pid logs/nginx.pid;
+
+events { worker_connections 1024; }
+
+http {
+    include "@@MIME@@";
+    default_type application/octet-stream;
+    server_tokens off;
+    client_max_body_size 1m;
+
+    map $request_uri $request_path { "~^(?<p>[^?]*)" $p; }
+
+    map $http_upgrade $connection_upgrade { default upgrade; "" ""; }
+
+    # Cloudflare sets this header to the visitor's address and overwrites any value a visitor sends.
+    map $http_cf_connecting_ip $visitor { default $http_cf_connecting_ip; "" $remote_addr; }
+    limit_req_zone $visitor zone=enquiries:1m rate=10r/m;
+    limit_req_zone $visitor zone=visitors:1m rate=120r/m;
+    limit_req_status 429;
+
+    # What each app's pages may load. Calls are the only thing that talks to an outside service.
+    add_header Content-Security-Policy "default-src 'self'; connect-src 'self' wss://*.livekit.cloud https://*.livekit.cloud; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'" always;
+
+    # Never log query strings: they can carry tokens.
+    log_format safe '$time_iso8601 $remote_addr :$server_port $request_method $request_path $status';
+    access_log logs/access.log safe;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+
+    # PUBLIC: the only listener the tunnel can reach. Anything not listed here is a 404.
+    server {
+        listen 127.0.0.1:@@PUBLIC_PORT@@;
+        root "@@DIST@@/public";
+
+        location = /      { try_files /index.html =404; }
+        location = /call  { try_files /index.html =404; }
+        # Names change with content, so Cloudflare and phones may keep them. The office upload link is slow.
+        location /assets/ {
+            try_files $uri =404;
+            expires 1y;
+            gzip on;
+            gzip_comp_level 6;
+            gzip_proxied any;
+            gzip_types text/css application/javascript;
+        }
+
+        include visitor.conf;
+
+        location /api/public/ {
+            limit_req zone=visitors burst=60 nodelay;
+            proxy_pass http://127.0.0.1:@@API_PORT@@;
+        }
+
+        location = /api/public/enquiry {
+            limit_req zone=enquiries burst=10 nodelay;
+            proxy_pass http://127.0.0.1:@@API_PORT@@;
+        }
+
+        location = /api/public/chat/live {
+            limit_req zone=visitors burst=60 nodelay;
+            proxy_pass http://127.0.0.1:@@API_PORT@@;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $connection_upgrade;
+            include visitor.conf;  # Again, because a location with headers of its own inherits none.
+        }
+
+        location / { return 404; }
+    }
+
+    # OFFICE: every request, static files included, passes the gate first.
+    server {
+        listen 127.0.0.1:@@OFFICE_PORT@@ ssl;
+        @@LAN_LISTEN@@
+        root "@@DIST@@/office";
+
+        ssl_certificate "@@CERTS@@/server.crt";
+        ssl_certificate_key "@@CERTS@@/server.key";
+        ssl_client_certificate "@@CERTS@@/ca.crt";
+        ssl_verify_client optional;
+        ssl_protocols TLSv1.2 TLSv1.3;
+
+        # 495: a certificate from another authority. Show and audit it like any refusal.
+        error_page 403 495 = @refused;
+
+        location / {
+            auth_request /_gate;
+            try_files $uri /index.html;
+        }
+
+        location /api/ {
+            auth_request /_gate;
+            proxy_pass http://127.0.0.1:@@API_PORT@@;
+            # Only here: on the gate check, the backend would mistake the check itself for a WebSocket.
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $connection_upgrade;
+            include identity.conf;
+        }
+
+        location = /_gate {
+            internal;
+            proxy_pass http://127.0.0.1:@@API_PORT@@/internal/gate;
+            proxy_pass_request_body off;
+            proxy_set_header Content-Length "";
+            include identity.conf;
+        }
+
+        location @refused {
+            rewrite ^ /internal/refused break;
+            proxy_method GET;
+            proxy_pass_request_body off;
+            proxy_set_header Content-Length "";
+            proxy_pass http://127.0.0.1:@@API_PORT@@;
+            include identity.conf;
+        }
+    }
+}

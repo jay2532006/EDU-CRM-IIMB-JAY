@@ -1,0 +1,9 @@
+proxy_http_version 1.1;
+
+# Overwrites whatever the client sent.
+proxy_set_header Host $http_host;
+proxy_set_header X-Edge-Secret "@@EDGE_SECRET@@";
+proxy_set_header X-Edge-Ip $remote_addr;
+proxy_set_header X-Edge-Verify $ssl_client_verify;
+proxy_set_header X-Edge-Cert $ssl_client_escaped_cert;
+proxy_set_header X-Edge-Path $request_path;

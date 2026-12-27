@@ -1,0 +1,30 @@
+.page { padding-top: 1.75rem; }
+.page h1 { font-size: 2.1rem; }
+.page button { background: var(--green); color: #fff; border: 0; border-radius: 4px; padding: 0.85rem 1.4rem; font-weight: 600; cursor: pointer; }
+.page button:disabled { background: var(--quiet); }
+.demo { border-left: 4px solid var(--green); background: var(--card); padding: 0.6rem 0.9rem; margin: 1rem 0 1.5rem; }
+form { display: grid; gap: 1.1rem; }
+/* 16px or more, or iPhones zoom in when a field is tapped. */
+input, select, textarea { font-size: 1rem; padding: 0.7rem 0.75rem; }
+fieldset { border: 1px solid var(--line); border-radius: 4px; padding: 0.6rem 1rem 0.9rem; margin: 0; }
+legend { font-weight: 600; padding: 0 0.3rem; }
+.ticks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 1rem; }
+.tick { display: flex; align-items: center; gap: 0.6rem; font-weight: 400; min-height: 2.75rem; }
+.chat { height: 100dvh; max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; }
+.chat header { padding: 0.9rem 1.1rem 0.7rem; border-bottom: 1px solid var(--line); }
+.chat h1 { font-size: 1.35rem; }
+.chat header p { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.4; color: var(--quiet); }
+.chat ol { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.chat li { max-width: 85%; }
+.chat li p { margin: 0; padding: 0.55rem 0.8rem; border-radius: 4px; background: #fff; border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.chat li small { color: var(--quiet); }
+.chat .mine { align-self: flex-end; text-align: right; }
+.chat .mine p { background: #e3eee7; border-color: #bcd3c5; text-align: left; }
+.chat .wait { color: var(--quiet); align-self: center; text-align: center; }
+.chat > .blocked { margin: 0 1.1rem 0.5rem; }
+.chat form { display: flex; gap: 0.6rem; padding: 0.7rem 1.1rem max(0.7rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
+.chat button { background: var(--green); color: #fff; border: 0; border-radius: 4px; padding: 0.7rem 1.1rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.chat button:disabled { background: var(--quiet); }
+.invite { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 1.1rem; background: #e3eee7; border-top: 1px solid #bcd3c5; }
+.invite p { margin: 0; line-height: 1.35; }
+.call { height: 100dvh; }
