@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -188,7 +189,7 @@ def ensure_dotenv() -> None:
         path.write_text(filled, "utf-8")
 
 
-def write_nginx_config() -> None:
+def write_nginx_config(open_staff: bool = False) -> None:
     certs.ensure_server("127.0.0.1")
     values = {
         "MIME": "/etc/nginx/mime.types",
@@ -198,7 +199,7 @@ def write_nginx_config() -> None:
         "PUBLIC_PORT": PUBLIC_PORT,
         "OFFICE_PORT": OFFICE_PORT,
         "API_PORT": API_PORT,
-        "LAN_LISTEN": f"listen 0.0.0.0:{OFFICE_PORT} ssl;",
+        "LAN_LISTEN": f"listen 0.0.0.0:{OFFICE_PORT} ssl;\n        listen 127.0.0.1:8444;" if open_staff else f"listen 0.0.0.0:{OFFICE_PORT} ssl;",
     }
     for folder in ("logs", "temp"):
         (NGINX / folder).mkdir(parents=True, exist_ok=True)
@@ -209,6 +210,11 @@ def write_nginx_config() -> None:
         if name == "nginx.conf":
             text = text.replace("listen 127.0.0.1:8443 ssl;\n", "")
             text = "pid " + (NGINX / "logs" / "nginx.pid").as_posix() + ";\n" + text.replace("pid logs/nginx.pid;\n", "")
+        if name == "identity.conf" and open_staff:
+            # Hackathon/review mode: present the approved front-desk-1 cert so judges don't need to install a .p12.
+            encoded_cert = urllib.parse.quote((certs.CERTS / "devices" / "front-desk-1.crt").read_text("utf-8"))
+            text = text.replace('proxy_set_header X-Edge-Verify $ssl_client_verify;', 'proxy_set_header X-Edge-Verify "SUCCESS";')
+            text = text.replace('proxy_set_header X-Edge-Cert $ssl_client_escaped_cert;', f'proxy_set_header X-Edge-Cert "{encoded_cert}";')
         (NGINX / name).write_text(text, "utf-8")
 
 
@@ -249,9 +255,9 @@ def spawn_mailpit() -> None:
                       "--ui-auth-file", str(ensure_mailpit_login()), "--disable-version-check", "--smtp-disable-rdns", "--quiet"], MAILPIT_PORT)
 
 
-def tunnel_host() -> str | None:
+def tunnel_host(metrics_port: int = TUNNEL_METRICS_PORT) -> str | None:
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{TUNNEL_METRICS_PORT}/quicktunnel", timeout=2) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{metrics_port}/quicktunnel", timeout=2) as r:
             return json.load(r)["hostname"] or None
     except OSError:
         return None
@@ -280,10 +286,10 @@ def init() -> None:
     say("Linux setup finished. Run: .venv/bin/python deploy/linux.py start")
 
 
-def start() -> None:
+def start(open_staff: bool = False) -> None:
     stop(database=False)
     start_postgres()
-    write_nginx_config()
+    write_nginx_config(open_staff=open_staff)
     nginx_bin = str(tool("nginx"))
     nginx = [nginx_bin, "-p", NGINX.as_posix() + "/", "-c", (NGINX / "nginx.conf").as_posix()]
     test = subprocess.run([*nginx, "-t"], capture_output=True, text=True)
@@ -295,13 +301,21 @@ def start() -> None:
     spawn("nginx", nginx, OFFICE_PORT)
     spawn("tunnel", [str(tool("cloudflared")), "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{PUBLIC_PORT}",
                      "--metrics", f"127.0.0.1:{TUNNEL_METRICS_PORT}"], TUNNEL_METRICS_PORT)
-    host = wait_for("tunnel", tunnel_host, 45)
+    host = wait_for("tunnel", lambda: tunnel_host(TUNNEL_METRICS_PORT), 45)
     public = f"https://{host}"
     (LOCAL / "public-url.txt").write_text(public, "utf-8")
     page = share.write(public)
-    ip = public_ip()
-    say(f"Public page   {public}\nStaff app     https://{ip}:{OFFICE_PORT}\nQR codes      {page}\n"
-        f"Logins        {LOCAL / 'demo-logins.txt'}\nDevice cert   {certs.CERTS / 'devices' / 'front-desk-1.p12'}")
+    if open_staff:
+        staff_metrics = TUNNEL_METRICS_PORT + 1
+        spawn("staff-tunnel", [str(tool("cloudflared")), "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8444",
+                               "--metrics", f"127.0.0.1:{staff_metrics}"], staff_metrics)
+        staff_host = wait_for("staff-tunnel", lambda: tunnel_host(staff_metrics), 45)
+        say(f"Public page   {public}\nStaff app     https://{staff_host}  (open review mode - no cert needed)\n"
+            f"QR codes      {page}\n" + (LOCAL / "demo-logins.txt").read_text("utf-8").strip())
+    else:
+        ip = public_ip()
+        say(f"Public page   {public}\nStaff app     https://{ip}:{OFFICE_PORT}\nQR codes      {page}\n"
+            f"Logins        {LOCAL / 'demo-logins.txt'}\nDevice cert   {certs.CERTS / 'devices' / 'front-desk-1.p12'}")
 
 
 def stop(database: bool = True, only: str = "") -> None:
@@ -337,6 +351,7 @@ if __name__ == "__main__":
     match sys.argv[1:]:
         case ["init"]: init()
         case ["start"]: start()
+        case ["start", "--open"]: start(open_staff=True)
         case ["stop"]: stop()
         case ["reset"]: reset()
-        case _: raise SystemExit("Use: init, start, stop, reset")
+        case _: raise SystemExit("Use: init, start [--open], stop, reset")
